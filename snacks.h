@@ -1,8 +1,7 @@
-#ifndef SNACKS_H
 #define SNACKS_H
 
+#include <sys/ioctl.h> // Para obtener el ancho de terminal y formatear la lista adecuadamente
 #include <pthread.h>
-#include <stdbool.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <signal.h>
@@ -10,14 +9,14 @@
 #include <stdio.h>
 #include <time.h>
 
-#define CAPACIDAD_ESTACION 99
+#define CAPACIDAD_ESTACION 10
 #define NS_POR_SEGUNDO 1000000000L
-#define TASA_REFRESCO_LISTA (1L * NS_POR_SEGUNDO / 4L) // Tasa de refresco del listado de fábrica
+#define TASA_REFRESCO_LISTA (1L * NS_POR_SEGUNDO / 5L) // Tasa de refresco del listado de fábrica
 #define ESCALA_TIEMPO 0.001 // Cuán rápido va toda la fábrica (+ equivale a más lento)
 
-// Tiempos de producción y permanencia mínima en nanosegundos (enteros puros)
-#define timeT (long)((3L * NS_POR_SEGUNDO / 6) * ESCALA_TIEMPO) // 3 segundos (en enunciado base: 3s)
-#define timeM (long)((2L * timeT / 3L) * ESCALA_TIEMPO)          // Relación obligatoria: timeM = 2/3 * timeT
+// Tiempos de producción y permanencia mínima en nanosegundos
+#define timeT            (long)((3L * NS_POR_SEGUNDO / 6L) * ESCALA_TIEMPO) // 0.5 segundos (en enunciado base: 3s)
+#define timeM            (2L * timeT / 3L) // Relación obligatoria: timeM = 2/3 * timeT
 #define time_Extrusion_M (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
 #define time_Extrusion_T (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
 #define time_Fritura     (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
@@ -27,17 +26,11 @@
 #define time_Calidad_S   (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
 
 #define temp_Fritura 180 // Variable decorativa ya que es una simulación
-#define NUM_ESTACIONES 8
-#define NUM_HILOS 11
+#define NUM_ESTACIONES 8 // Fijo para el enunciado
+#define NUM_HILOS 11     // Fijo para el enunciado
 
 typedef enum { TIPO_MAIZ, TIPO_TRIGO } tipo_snack_t;
 typedef enum { SABOR_SUAVE, SABOR_PICANTE } sabor_snack_t;
-typedef enum {
-    FINAL_MP, // Maíz Picante
-    FINAL_MS, // Maíz Suave
-    FINAL_T,  // Trigo Suave
-    NUM_TIPOS_FINAL
-} tipo_final_t;
 
 typedef enum {
     EXTRUSION_M,
@@ -57,7 +50,6 @@ typedef struct {
     id_estacion_t destino;        // Estación en la que inserta
     int filtro_tipo;              // Tipo de snack a filtrar (-1 si no filtra por tipo)
     int filtro_sabor;             // Sabor de snack a filtrar (-1 si no filtra por sabor)
-    tipo_final_t indice_contador; // Lleva la cuenta de cuántos han salido en MP, MS y T
 } cfg_hilo_t;
 
 typedef struct {
@@ -97,5 +89,3 @@ void listar_fabrica(estacion_t *estaciones);
 
 // Auxiliar
 void normalizar_timespec(struct timespec *ts);
-
-#endif

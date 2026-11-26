@@ -10,7 +10,7 @@ pthread_cond_t  cond_hay_sazonados   = PTHREAD_COND_INITIALIZER;
 // Contadores globales de producción
 int siguiente_id_snack = 1;
 int total_snacks_producidos = 0;
-int snacks_terminados[NUM_TIPOS_FINAL] = {0};
+int snacks_terminados[3] = {0};
 
 estacion_t estaciones[NUM_ESTACIONES];
 
@@ -67,17 +67,17 @@ void estaciones_init(estacion_t *estaciones) {
 void hilos_init(pthread_t *hilos, cfg_hilo_t *configs) {
     // Tabla declarativa con los 11 hilos de la fábrica
     cfg_hilo_t tabla_configs[NUM_HILOS] = {
-        { .funcion = hilo_productor,        .destino = EXTRUSION_M }, // 0: ThProdM
-        { .funcion = hilo_productor,        .destino = EXTRUSION_T }, // 1: ThProdT
-        { .funcion = hilo_paso_simple,      .origen = EXTRUSION_M, .destino = FRITURA }, // 2: ThFritM
-        { .funcion = hilo_paso_simple,      .origen = EXTRUSION_T, .destino = FRITURA }, // 3: ThFritT
-        { .funcion = hilo_sazonador,        .origen = FRITURA,     .destino = SAZON_P, .filtro_tipo = -1,         .filtro_sabor = SABOR_PICANTE }, // 4: ThSazonP
-        { .funcion = hilo_sazonador,        .origen = FRITURA,     .destino = SAZON_S, .filtro_tipo = -1,         .filtro_sabor = SABOR_SUAVE },   // 5: ThSazonS
+        { .funcion = hilo_productor, .destino = EXTRUSION_M }, // 0: ThProdM
+        { .funcion = hilo_productor, .destino = EXTRUSION_T }, // 1: ThProdT
+        { .funcion = hilo_paso_simple, .origen = EXTRUSION_M, .destino = FRITURA }, // 2: ThFritM
+        { .funcion = hilo_paso_simple, .origen = EXTRUSION_T, .destino = FRITURA }, // 3: ThFritT
+        { .funcion = hilo_sazonador, .origen = FRITURA, .destino = SAZON_P, .filtro_sabor = SABOR_PICANTE }, // 4: ThSazonP
+        { .funcion = hilo_sazonador, .origen = FRITURA, .destino = SAZON_S, .filtro_sabor = SABOR_SUAVE }, // 5: ThSazonS
         { .funcion = hilo_calidad_g },  // 6: ThCalidadG
         { .funcion = hilo_calidad_ps }, // 7: ThCalidadPS
-        { .funcion = hilo_consumidor_final, .origen = CALIDAD_P,   .filtro_tipo = TIPO_MAIZ,  .filtro_sabor = SABOR_PICANTE, .indice_contador = FINAL_MP }, // 8: ThReady_MP
-        { .funcion = hilo_consumidor_final, .origen = CALIDAD_S,   .filtro_tipo = TIPO_MAIZ,  .filtro_sabor = SABOR_SUAVE,   .indice_contador = FINAL_MS }, // 9: ThReady_MS
-        { .funcion = hilo_consumidor_final, .origen = CALIDAD_S,   .filtro_tipo = TIPO_TRIGO, .filtro_sabor = SABOR_SUAVE,   .indice_contador = FINAL_T }   // 10: ThReady_T
+        { .funcion = hilo_consumidor_final, .origen = CALIDAD_P, .filtro_tipo = TIPO_MAIZ, .filtro_sabor = SABOR_PICANTE }, // 8: ThReady_MP
+        { .funcion = hilo_consumidor_final, .origen = CALIDAD_S, .filtro_tipo = TIPO_MAIZ, .filtro_sabor = SABOR_SUAVE }, // 9: ThReady_MS
+        { .funcion = hilo_consumidor_final, .origen = CALIDAD_S, .filtro_tipo = TIPO_TRIGO, .filtro_sabor = SABOR_SUAVE } // 10: ThReady_T
     };
 
     for (int i = 0; i < NUM_HILOS; i++) {
@@ -103,7 +103,7 @@ void insertar_snack(estacion_t *estacion, snack_t *snack) {
     pthread_mutex_unlock(&estacion->mutex);
 }
 
-snack_t extraer_snack_filtrado(estacion_t *estacion, int filtro_tipo, int filtro_sabor) {
+snack_t extraer_snack(estacion_t *estacion, int filtro_tipo, int filtro_sabor) {
     pthread_mutex_lock(&estacion->mutex);
 
     while (1) {
@@ -147,10 +147,6 @@ snack_t extraer_snack_filtrado(estacion_t *estacion, int filtro_tipo, int filtro
     return snack;
 }
 
-snack_t extraer_snack(estacion_t *estacion) {
-    return extraer_snack_filtrado(estacion, -1, -1);
-}
-
 void *hilo_productor(void *arg) {
     cfg_hilo_t *cfg = (cfg_hilo_t *)arg;
     estacion_t *estacion = &estaciones[cfg->destino];
@@ -183,7 +179,7 @@ void *hilo_paso_simple(void *arg) {
     cfg_hilo_t *cfg = (cfg_hilo_t *)arg;
 
     while (1) {
-        snack_t snack = extraer_snack(&estaciones[cfg->origen]);
+        snack_t snack = extraer_snack(&estaciones[cfg->origen], -1, -1);
         insertar_snack(&estaciones[cfg->destino], &snack);
     }
 }
@@ -192,7 +188,7 @@ void *hilo_sazonador(void *arg) {
     cfg_hilo_t *cfg = (cfg_hilo_t *)arg;
 
     while (1) {
-        snack_t snack = extraer_snack_filtrado(&estaciones[cfg->origen], -1, cfg->filtro_sabor);
+        snack_t snack = extraer_snack(&estaciones[cfg->origen], -1, cfg->filtro_sabor);
         insertar_snack(&estaciones[cfg->destino], &snack);
 
         // Notificar a ThCalidadG que hay un nuevo snack listo en alguna de las dos colas de sazonado
@@ -222,11 +218,11 @@ void *hilo_calidad_g(void *arg) {
 
         // 2. Extraer de la estación (o estaciones) que tenga snacks disponibles
         if (obtener_num_snacks(&estaciones[SAZON_P]) > 0) {
-            snack_t snack = extraer_snack(&estaciones[SAZON_P]);
+            snack_t snack = extraer_snack(&estaciones[SAZON_P], -1, -1);
             insertar_snack(&estaciones[CALIDAD_G], &snack);
         }
         if (obtener_num_snacks(&estaciones[SAZON_S]) > 0) {
-            snack_t snack = extraer_snack(&estaciones[SAZON_S]);
+            snack_t snack = extraer_snack(&estaciones[SAZON_S], -1, -1);
             insertar_snack(&estaciones[CALIDAD_G], &snack);
         }
     }
@@ -235,7 +231,7 @@ void *hilo_calidad_g(void *arg) {
 void *hilo_calidad_ps(void *arg) {
     (void)arg;
     while (1) {
-        snack_t snack = extraer_snack(&estaciones[CALIDAD_G]);
+        snack_t snack = extraer_snack(&estaciones[CALIDAD_G], -1, -1);
         if (snack.sabor == SABOR_PICANTE) {
             insertar_snack(&estaciones[CALIDAD_P], &snack);
         } else {
@@ -247,10 +243,10 @@ void *hilo_calidad_ps(void *arg) {
 void *hilo_consumidor_final(void *arg) {
     cfg_hilo_t *cfg = (cfg_hilo_t *)arg;
     while (1) {
-        snack_t snack = extraer_snack_filtrado(&estaciones[cfg->origen], cfg->filtro_tipo, cfg->filtro_sabor);
-        (void)snack;
+        extraer_snack(&estaciones[cfg->origen], cfg->filtro_tipo, cfg->filtro_sabor);
+
         pthread_mutex_lock(&mutex_terminados);
-        snacks_terminados[cfg->indice_contador]++;
+        snacks_terminados[cfg->filtro_tipo + !cfg->filtro_sabor]++; // MP =  0, MS = 1, TS = 2
         pthread_mutex_unlock(&mutex_terminados);
     }
 }
@@ -261,7 +257,13 @@ void listar_fabrica(estacion_t *estaciones) {
     FILE *stream = open_memstream(&salida, &tam);
     if (!stream) return;
 
-    int ancho = contar_cifras(CAPACIDAD_ESTACION);
+    // Consultar ancho actual de la terminal (fallback a 80 columnas)
+    struct winsize ws;
+    int ancho_consola = (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) ? ws.ws_col : 80;
+
+    int ancho_cap = contar_cifras(CAPACIDAD_ESTACION);
+    // "[%-16s] (%*d/%d): " -> 1 + 16 + 3 + ancho_cap + 1 + ancho_cap + 3 = 27 + 2 * ancho_cap
+    int sangria = 24 + 2 * ancho_cap;
 
     fprintf(stream, "================ ESTADO DE LA FÁBRICA ================\n");
 
@@ -271,20 +273,31 @@ void listar_fabrica(estacion_t *estaciones) {
         bool llena = (estaciones[i].num_snacks == CAPACIDAD_ESTACION);
         const char *color_ini = llena ? "\033[41m" : "";
         const char *color_fin = llena ? "\033[0m"  : "";
-        int espacios = (16 - (int)strlen(NOMBRES_ESTACION[estaciones[i].id])) + (ancho - contar_cifras(estaciones[i].num_snacks)) + 1;
 
-        fprintf(stream, "[%s]%*s(%s%d/%d%s): ",
-                NOMBRES_ESTACION[estaciones[i].id], espacios, "", color_ini, 
-                estaciones[i].num_snacks, CAPACIDAD_ESTACION, color_fin);
+        fprintf(stream, "[%-16s] (%s%*d/%d%s): ",
+                NOMBRES_ESTACION[estaciones[i].id], color_ini, ancho_cap, estaciones[i].num_snacks, CAPACIDAD_ESTACION, color_fin);
+
+        int col_actual = sangria;
 
         if (estaciones[i].num_snacks != 0) {
             for (int j = 0; j < estaciones[i].num_snacks; j++) {
                 int idx = (estaciones[i].idx_salida + j) % CAPACIDAD_ESTACION;
                 snack_t snack = estaciones[i].snacks[idx];
+
+                // Ancho visible real en consola (sin contar secuencias de escape ANSI)
+                int ancho_ficha = 7 + contar_cifras(snack.id); // "[id:M-S] "
+
+                if (j > 0 && col_actual + ancho_ficha > ancho_consola) {
+                    fprintf(stream, "\n%*s", sangria, "");
+                    col_actual = sangria;
+                }
+
                 fprintf(stream, "[%d:%s-%s] ",
                         snack.id,
                         (snack.tipo == TIPO_MAIZ) ? "\033[93mM\033[0m" : "\033[33mT\033[0m",
                         (snack.sabor == SABOR_SUAVE) ? "\033[96mS\033[0m" : "\033[31mP\033[0m");
+
+                col_actual += ancho_ficha;
             }
         }
         fprintf(stream, "\n");
@@ -296,9 +309,9 @@ void listar_fabrica(estacion_t *estaciones) {
     pthread_mutex_unlock(&mutex_producidos);
 
     pthread_mutex_lock(&mutex_terminados);
-    int mp = snacks_terminados[FINAL_MP];
-    int ms = snacks_terminados[FINAL_MS];
-    int ts = snacks_terminados[FINAL_T];
+    int mp = snacks_terminados[0];
+    int ms = snacks_terminados[1];
+    int ts = snacks_terminados[2];
     pthread_mutex_unlock(&mutex_terminados);
 
     int total_terminados = mp + ms + ts;

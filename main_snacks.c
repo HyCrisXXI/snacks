@@ -12,7 +12,6 @@ int main(void) {
 
     struct timespec tiempo_refresco;
     clock_gettime(CLOCK_MONOTONIC, &tiempo_refresco);
-
     listar_fabrica(estaciones); // Permite imprimir el estado inicial en t=0 y luego cada 1s
 
     while (1) {
