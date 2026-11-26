@@ -271,9 +271,11 @@ void listar_fabrica(estacion_t *estaciones) {
         bool llena = (estaciones[i].num_snacks == CAPACIDAD_ESTACION);
         const char *color_ini = llena ? "\033[41m" : "";
         const char *color_fin = llena ? "\033[0m"  : "";
+        int espacios = (16 - (int)strlen(NOMBRES_ESTACION[estaciones[i].id])) + (ancho - contar_cifras(estaciones[i].num_snacks)) + 1;
 
-        fprintf(stream, "[%-19s] (%s%*d/%d%s): ",
-                NOMBRES_ESTACION[estaciones[i].id], color_ini, ancho, estaciones[i].num_snacks, CAPACIDAD_ESTACION, color_fin);
+        fprintf(stream, "[%s]%*s(%s%d/%d%s): ",
+                NOMBRES_ESTACION[estaciones[i].id], espacios, "", color_ini, 
+                estaciones[i].num_snacks, CAPACIDAD_ESTACION, color_fin);
 
         if (estaciones[i].num_snacks != 0) {
             for (int j = 0; j < estaciones[i].num_snacks; j++) {
@@ -304,7 +306,7 @@ void listar_fabrica(estacion_t *estaciones) {
     fprintf(stream,
             "------------------------------------------------------\n"
             "TOTAL EN FÁBRICA: %d | FABRICADOS: %d (MP:%d | MS:%d | TS:%d)\n"
-            "======================================================\n",
+            "======================================================",
             total_producidos - total_terminados, total_terminados, mp, ms, ts);
 
     fclose(stream);

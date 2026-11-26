@@ -12,12 +12,14 @@ int main(void) {
 
     struct timespec tiempo_refresco;
     clock_gettime(CLOCK_MONOTONIC, &tiempo_refresco);
-    tiempo_refresco.tv_sec -= 1; // Permite imprimir el estado inicial en t=0 y luego cada 1s
+
+    listar_fabrica(estaciones); // Permite imprimir el estado inicial en t=0 y luego cada 1s
 
     while (1) {
-        tiempo_refresco.tv_sec += 1;
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &tiempo_refresco, NULL);
+        tiempo_refresco.tv_nsec += TASA_REFRESCO_LISTA;
+        normalizar_timespec(&tiempo_refresco);
 
+        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &tiempo_refresco, NULL);
         listar_fabrica(estaciones);
     }
 

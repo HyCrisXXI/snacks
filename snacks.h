@@ -10,21 +10,23 @@
 #include <stdio.h>
 #include <time.h>
 
-#define CAPACIDAD_ESTACION 10
+#define CAPACIDAD_ESTACION 99
 #define NS_POR_SEGUNDO 1000000000L
+#define TASA_REFRESCO_LISTA (1L * NS_POR_SEGUNDO / 4L) // Tasa de refresco del listado de fábrica
+#define ESCALA_TIEMPO 0.001 // Cuán rápido va toda la fábrica (+ equivale a más lento)
 
 // Tiempos de producción y permanencia mínima en nanosegundos (enteros puros)
-#define timeT (3L * NS_POR_SEGUNDO / 6L) // 0.5 segundos (en enunciado base: 3s)
-#define timeM (2L * timeT / 3L)          // Relación obligatoria: timeM = 2/3 * timeT
-#define time_Extrusion_M (1L * NS_POR_SEGUNDO)
-#define time_Extrusion_T (1L * NS_POR_SEGUNDO)
-#define time_Fritura     (3L * NS_POR_SEGUNDO)
-#define time_Sazon       (1L * NS_POR_SEGUNDO)
-#define time_Calidad_G   (1L * NS_POR_SEGUNDO)
-#define time_Calidad_P   (1L * NS_POR_SEGUNDO)
-#define time_Calidad_S   (1L * NS_POR_SEGUNDO)
+#define timeT (long)((3L * NS_POR_SEGUNDO / 6) * ESCALA_TIEMPO) // 3 segundos (en enunciado base: 3s)
+#define timeM (long)((2L * timeT / 3L) * ESCALA_TIEMPO)          // Relación obligatoria: timeM = 2/3 * timeT
+#define time_Extrusion_M (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
+#define time_Extrusion_T (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
+#define time_Fritura     (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
+#define time_Sazon       (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
+#define time_Calidad_G   (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
+#define time_Calidad_P   (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
+#define time_Calidad_S   (long)((1L * NS_POR_SEGUNDO) * ESCALA_TIEMPO)
 
-#define temp_Fritura 180
+#define temp_Fritura 180 // Variable decorativa ya que es una simulación
 #define NUM_ESTACIONES 8
 #define NUM_HILOS 11
 
@@ -92,5 +94,8 @@ void *hilo_consumidor_final(void *arg);
 
 // Monitorización
 void listar_fabrica(estacion_t *estaciones);
+
+// Auxiliar
+void normalizar_timespec(struct timespec *ts);
 
 #endif
